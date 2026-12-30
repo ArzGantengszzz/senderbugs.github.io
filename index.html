@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bug Sender</title>
+
+<!-- FAVICON dari repo GitHub, fallback lokal -->
+<link rel="icon" type="image/png" href="https://raw.githubusercontent.com/ArzGantengszzz/senderbug.com/main/favicon.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="https://raw.githubusercontent.com/ArzGantengszzz/senderbug.com/main/favicon.png">
+<meta name="theme-color" content="#04120e">
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #04120e;
+    --panel: rgba(10, 28, 24, 0.94);
+    --border: rgba(45, 212, 191, 0.35);
+    --accent1: #14b8a6;
+    --accent2: #f59e0b;
+    --accent3: #22d3ee;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --ok: #10b981;
+    --text: #e8f5f0;
+    --muted: #7fa89e;
+  }
+  html, body {
+    height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(20,184,166,0.25), transparent 50%),
+      radial-gradient(circle at 80% 80%, rgba(245,158,11,0.18), transparent 50%);
+    z-index: 0; pointer-events: none;
+  }
+
+  #form-screen {
+    position: fixed; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 10; padding: 1.2rem; overflow-y: auto;
+  }
+  .card {
+    width: 100%; max-width: 520px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 2rem 1.8rem 1.6rem;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    animation: cardIn 0.5s ease both;
+  }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* LOGO di card (pakai favicon.png dari repo) */
+  .logo-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+  }
+  .logo-box {
+    width: 78px;
+    height: 78px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(145deg, #0b1f1a, #0a2a22);
+    border: 1.5px solid rgba(45,212,191,0.45);
+    box-shadow: 0 0 18px rgba(34,211,238,0.35), 0 6px 16px rgba(0,0,0,0.55);
+    animation: logoFloat 3s ease-in-out infinite;
+    overflow: hidden;
+    position: relative;
+  }
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-4px); }
+  }
+  .logo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  /* fallback SVG kalau gambar gagal */
+  .logo-fallback { display: none; width: 100%; height: 100%; }
+  .logo-box.failed img { display: none; }
+  .logo-box.failed .logo-fallback { display: block; }
+
+  .logo-name {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent3);
+    font-family: 'Courier New', monospace;
+    text-shadow: 0 0 10px rgba(34,211,238,0.5);
+  }
+
+  .card h1 {
+    font-size: 1.7rem; font-weight: 900; letter-spacing: -0.03em; text-align: center;
+    background: linear-gradient(90deg, #14b8a6, #f59e0b, #22d3ee, #14b8a6);
+    background-size: 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: h1Flow 5s linear infinite;
+  }
+  @keyframes h1Flow { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+  .card p.sub { text-align: center; font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0 1.6rem; line-height: 1.5; }
+  .field { margin-bottom: 1.2rem; }
+  .field label { display: block; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; }
+  .phone-row { display: flex; gap: 0.5rem; }
+  .phone-row select, .phone-row input {
+    padding: 0.85rem 0.9rem; background: #051612;
+    border: 1.5px solid rgba(45,212,191,0.3); border-radius: 12px;
+    color: #fff; font-size: 0.95rem; font-family: inherit; font-weight: 600; outline: none;
+  }
+  .phone-row select {
+    width: 130px; cursor: pointer; appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'><path d='M3 5l4 4 4-4' stroke='%237fa89e' stroke-width='1.8' fill='none' stroke-linecap='round'/></svg>");
+    background-repeat: no-repeat; background-position: right 0.7rem center; padding-right: 1.9rem;
+  }
+  .phone-row input { flex: 1; min-width: 0; }
+  .phone-row select:focus, .phone-row input:focus { border-color: var(--accent1); box-shadow: 0 0 0 3px rgba(20,184,166,0.18); }
+  .phone-row input::placeholder { color: #3d5e56; font-weight: 500; }
+  .bug-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+  .bug-opt {
+    position: relative; display: flex; align-items: center; gap: 0.55rem;
+    padding: 0.75rem 0.8rem; background: #051612;
+    border: 1.5px solid rgba(45,212,191,0.22); border-radius: 12px;
+    cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    font-size: 0.8rem; color: #b8d8d0; user-select: none; font-weight: 600;
+  }
+  .bug-opt input { position: absolute; opacity: 0; pointer-events: none; }
+  .bug-opt .dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1.5px solid rgba(45,212,191,0.45); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bug-opt .dot::after {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--accent1); transform: scale(0); transition: transform 0.2s;
+  }
+  .bug-opt input:checked ~ .dot { border-color: var(--accent1); }
+  .bug-opt input:checked ~ .dot::after { transform: scale(1); }
+  .bug-opt:has(input:checked) { border-color: var(--accent1); background: rgba(20,184,166,0.14); color: #fff; }
+  .btn {
+    width: 100%; padding: 1.05rem 1.4rem; border: none; border-radius: 14px;
+    font-family: inherit; font-size: 0.98rem; font-weight: 800; letter-spacing: 0.05em;
+    text-transform: uppercase; color: #04120e; cursor: pointer;
+    background: linear-gradient(90deg, #14b8a6, #22d3ee, #f59e0b, #14b8a6);
+    background-size: 300% 100%; animation: btnFlow 4s linear infinite;
+    margin-top: 0.4rem; box-shadow: 0 8px 24px rgba(20,184,166,0.4);
+  }
+  @keyframes btnFlow { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+  .btn:active { transform: scale(0.98); }
+
+  .asset-status {
+    margin-top: 0.8rem;
+    text-align: center;
+    font-size: 0.65rem;
+    color: #4f6f68;
+    font-family: monospace;
+    line-height: 1.5;
+  }
+
+  #attack-screen { position: fixed; inset: 0; z-index: 100; display: none; background: #020806; overflow: hidden; }
+  #attack-screen.active { display: block; }
+  #attack-layout {
+    position: absolute; inset: 0; display: grid;
+    grid-template-columns: 290px 1fr;
+    grid-template-rows: 1fr auto 1fr;
+    grid-template-areas: "status ." "status center" ".      term";
+    padding: 1rem; gap: 1rem; z-index: 12; pointer-events: none;
+  }
+  #status-panel {
+    grid-area: status; align-self: start;
+    background: var(--panel); border: 1.5px solid rgba(239,68,68,0.45);
+    border-radius: 16px; padding: 1rem 1.1rem;
+    font-family: 'Courier New', monospace; font-size: 0.72rem; line-height: 1.85;
+    color: var(--danger); box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+  }
+  #status-panel .line { display: flex; justify-content: space-between; gap: 0.8rem; }
+  #status-panel .k { color: var(--muted); font-weight: 500; }
+  #status-panel .v { color: #fff; font-weight: 700; }
+  #status-panel .v.err { color: var(--danger); }
+  #status-panel .v.ok { color: var(--accent3); }
+  #status-panel .v.warn { color: var(--warn); }
+  #progress-wrap { grid-area: center; align-self: center; justify-self: center; width: min(100%, 560px); text-align: center; }
+  #progress-title {
+    font-family: 'Courier New', monospace; font-size: 0.9rem; color: var(--danger);
+    font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; margin-bottom: 0.8rem;
+  }
+  #progress-bar { width: 100%; height: 12px; background: rgba(239,68,68,0.15); border-radius: 99px; overflow: hidden; border: 1.5px solid rgba(239,68,68,0.45); }
+  #progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ef4444, #f59e0b, #ef4444); background-size: 200% 100%; border-radius: 99px; transition: width 0.3s ease; }
+  #progress-pct { margin-top: 0.6rem; font-family: 'Courier New', monospace; font-size: 0.82rem; color: var(--danger); letter-spacing: 0.12em; font-weight: 700; }
+  #attack-terminal {
+    grid-area: term; align-self: end; justify-self: end;
+    width: min(100%, 460px); max-height: 34vh;
+    padding: 0.95rem 1.1rem; background: var(--panel);
+    border: 1.5px solid rgba(34,211,238,0.4); border-radius: 16px;
+    font-family: 'Courier New', monospace; font-size: 0.72rem; line-height: 1.6;
+    color: var(--accent3); white-space: pre-wrap; word-break: break-all; overflow: hidden;
+  }
+  #attack-terminal .err { color: var(--danger); }
+  #attack-terminal .ok { color: var(--accent3); }
+  #attack-terminal .warn { color: var(--warn); }
+  #rain { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+  .drop {
+    position: absolute; top: -24px; color: var(--danger);
+    font-family: 'Courier New', monospace; font-size: 0.75rem; font-weight: 700;
+    animation: dropFall linear forwards; will-change: transform;
+  }
+  @keyframes dropFall { 0% { transform: translateY(-24px); opacity: 0.9; } 100% { transform: translateY(105vh); opacity: 0; } }
+  #popups { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+  .popup {
+    position: absolute; background: #1a2420; border: 1.5px solid var(--danger);
+    border-radius: 10px; padding: 0.6rem 0.85rem; font-size: 0.72rem;
+    color: var(--danger); font-family: 'Courier New', monospace; font-weight: 700;
+    animation: popupIn 0.25s ease; white-space: nowrap;
+  }
+  @keyframes popupIn { from { opacity: 0; transform: scale(0.75); } to { opacity: 1; transform: scale(1); } }
+  #glitch-overlay { position: absolute; inset: 0; z-index: 6; pointer-events: none; mix-blend-mode: screen; }
+  #attack-screen.shake { animation: shake 0.25s infinite; }
+  @keyframes shake {
+    0% { transform: translate(0, 0); } 25% { transform: translate(-2px, 1px); }
+    50% { transform: translate(1px, -2px); } 75% { transform: translate(-1px, -1px); }
+    100% { transform: translate(2px, 1px); }
+  }
+  #attack-screen.flash { animation: flashFlash 0.15s 4; }
+  @keyframes flashFlash { 0%, 100% { background-color: #020806; } 50% { background-color: #2a0808; } }
+
+  #sent-panel {
+    position: absolute; inset: 0; z-index: 30; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.92); padding: 1.2rem;
+  }
+  #sent-panel.active { display: flex; }
+  .sent-card {
+    background: var(--panel); border: 1.5px solid rgba(34,211,238,0.55);
+    border-radius: 22px; padding: 2rem 1.8rem; max-width: 520px; width: 100%;
+    text-align: center; position: relative; overflow: hidden;
+    animation: sentIn 0.5s ease both;
+  }
+  @keyframes sentIn { from { opacity: 0; transform: translateY(24px) scale(0.9); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  .sent-icon {
+    width: 74px; height: 74px; margin: 0 auto 1rem; border-radius: 50%;
+    background: linear-gradient(135deg, #22d3ee, #14b8a6);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem; color: #04120e;
+  }
+  .sent-title { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent3); margin-bottom: 0.3rem; }
+  .sent-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 1.4rem; }
+  .sent-target { font-family: 'Courier New', monospace; font-size: 1.55rem; font-weight: 700; color: #fff; margin-bottom: 1.4rem; letter-spacing: 0.04em; word-break: break-all; }
+  .sent-target .cc { color: var(--accent3); }
+  .sent-meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; margin-bottom: 1.5rem; text-align: left; }
+  .sent-meta div { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; padding: 0.55rem 0.7rem; font-family: monospace; font-size: 0.68rem; }
+  .sent-meta .mk { color: var(--muted); display: block; letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.15rem; }
+  .sent-meta .mv { color: var(--accent3); font-weight: 700; }
+  .sent-btn {
+    width: 100%; padding: 0.9rem 1.1rem; border: 1.5px solid var(--accent3);
+    background: transparent; color: var(--accent3); font-family: inherit;
+    font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; border-radius: 12px; cursor: pointer;
+  }
+  .sent-btn:active { background: var(--accent3); color: #04120e; }
+
+  #jumpscare {
+    position: fixed; inset: 0; z-index: 9999; display: none;
+    align-items: center; justify-content: center; background: #000; overflow: hidden;
+  }
+  #jumpscare.active { display: flex; }
+  #js-phase1 { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #000; }
+  #js-phase1.active { display: flex; }
+  #js-img1 { max-width: 100vw; max-height: 100vh; width: 100%; height: 100%; object-fit: cover; animation: jsImg1Shake 0.14s infinite; will-change: transform; }
+  @keyframes jsImg1Shake {
+    0% { transform: scale(1.06) translate(0, 0); }
+    25% { transform: scale(1.1) translate(-8px, 5px); }
+    50% { transform: scale(1.06) translate(7px, -6px); }
+    75% { transform: scale(1.11) translate(-6px, -5px); }
+    100% { transform: scale(1.06) translate(6px, 6px); }
+  }
+  #js-phase2 { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; background: #0a1210; padding: 1.2rem; z-index: 2; }
+  #js-phase2.active { display: flex; animation: jsPhase2In 0.5s ease both; }
+  @keyframes jsPhase2In { from { opacity: 0; transform: scale(0.86); } to { opacity: 1; transform: scale(1); } }
+  #js-img2 { max-width: min(88vw, 600px); max-height: 60vh; object-fit: contain; border-radius: 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.7); }
+  #js-btn {
+    margin-top: 1.6rem; padding: 1.1rem 2rem; border: none; border-radius: 15px;
+    font-family: inherit; font-size: 1rem; font-weight: 900; color: #04120e; cursor: pointer;
+    background: linear-gradient(90deg, #10b981, #22d3ee, #f59e0b, #10b981);
+    background-size: 300% 100%; animation: btnFlow 3s linear infinite; white-space: nowrap;
+  }
+  #stop-btn {
+    position: fixed; bottom: 1rem; left: 1rem; z-index: 999;
+    padding: 0.65rem 1.1rem; border: 1.5px solid var(--accent3);
+    background: rgba(0, 0, 0, 0.85); color: var(--accent3);
+    font-family: monospace; font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase; border-radius: 10px;
+    cursor: pointer; display: none;
+  }
+  @media (max-width: 760px) {
+    #attack-layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; grid-template-areas: "status" "center" "term"; }
+    #status-panel { font-size: 0.68rem; padding: 0.85rem 0.95rem; }
+    #attack-terminal { width: 100%; max-height: 28vh; }
+    .card { padding: 1.6rem 1.4rem; }
+    .logo-box { width: 68px; height: 68px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="form-screen">
+  <div class="card">
+
+    <!-- LOGO pakai favicon.png dari repo -->
+    <div class="logo-wrap">
+      <div class="logo-box" id="logo-box">
+        <img id="logo-img" alt="Bug Sender">
+        <svg class="logo-fallback" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#14b8a6"/>
+              <stop offset="50%" stop-color="#22d3ee"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="#0b1f1a"/>
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="none" stroke="url(#lg1)" stroke-width="2.5"/>
+          <path d="M32 12 L48 20 L48 36 Q48 48 32 54 Q16 48 16 36 L16 20 Z"
+                fill="none" stroke="url(#lg1)" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="32" cy="33" r="6.5" fill="url(#lg1)"/>
+          <path d="M27 25 L22 18" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M37 25 L42 18" stroke="#22d3ee" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="logo-name">SenderBug</div>
+    </div>
+
+    <h1>Bug Sender</h1>
+    <p class="sub">masukin nomor, pilih jenis bug, terus pencet.</p>
+
+    <div class="field">
+      <label for="nomor">Nomor target</label>
+      <div class="phone-row">
+        <select id="cc" aria-label="Kode negara">
+          <option value="+62" data-name="Indonesia" selected>+62 ID</option>
+          <option value="+60" data-name="Malaysia">+60 MY</option>
+          <option value="+65" data-name="Singapore">+65 SG</option>
+          <option value="+63" data-name="Philippines">+63 PH</option>
+          <option value="+66" data-name="Thailand">+66 TH</option>
+          <option value="+84" data-name="Vietnam">+84 VN</option>
+          <option value="+81" data-name="Japan">+81 JP</option>
+          <option value="+82" data-name="South Korea">+82 KR</option>
+          <option value="+86" data-name="China">+86 CN</option>
+          <option value="+91" data-name="India">+91 IN</option>
+          <option value="+1" data-name="USA">+1 US</option>
+          <option value="+44" data-name="UK">+44 UK</option>
+          <option value="+61" data-name="Australia">+61 AU</option>
+          <option value="+49" data-name="Germany">+49 DE</option>
+          <option value="+33" data-name="France">+33 FR</option>
+          <option value="+7" data-name="Russia">+7 RU</option>
+          <option value="+55" data-name="Brazil">+55 BR</option>
+          <option value="+52" data-name="Mexico">+52 MX</option>
+        </select>
+        <input id="nomor" type="tel" placeholder="812 3456 7890" autocomplete="off" inputmode="numeric">
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Jenis bug</label>
+      <div class="bug-grid">
+        <label class="bug-opt"><input type="radio" name="bugtype" value="Spam OTP" data-code="OTP" checked><span class="dot"></span><span>Spam OTP</span></label>
+        <label class="bug-opt"><input type="radio" name="bugtype" value="Force Close" data-code="FC"><span class="dot"></span><span>Force Close</span></label>
+        <label class="bug-opt"><input type="radio" name="bugtype" value="Spam Call" data-code="CALL"><span class="dot"></span><span>Spam Call</span></label>
+        <label class="bug-opt"><input type="radio" name="bugtype" value="Spam SMS" data-code="SMS"><span class="dot"></span><span>Spam SMS</span></label>
+        <label class="bug-opt"><input type="radio" name="bugtype" value="Crash App" data-code="CRASH"><span class="dot"></span><span>Crash App</span></label>
+        <label class="bug-opt"><input type="radio" name="bugtype" value="Loop Reboot" data-code="REBOOT"><span class="dot"></span><span>Loop Reboot</span></label>
+        <label class="bug-opt"><input type="radio" name="bugtype" value="Freeze System" data-code="FREEZE"><span class="dot"></span><span>Freeze System</span></label>
+        <label class="bug-opt"><input type="radio" name="bugtype" value="Memory Leak" data-code="MEMLEAK"><span class="dot"></span><span>Memory Leak</span></label>
+      </div>
+    </div>
+
+    <button id="go-btn" class="btn" type="button">Serang Target</button>
+
+    <div class="asset-status" id="asset-status">cek gambar dari GitHub...</div>
+  </div>
+</div>
+
+<div id="attack-screen">
+  <div id="rain"></div>
+  <div id="glitch-overlay"></div>
+  <div id="popups"></div>
+
+  <div id="attack-layout">
+    <div id="status-panel">
+      <div class="line"><span class="k">TARGET</span><span class="v" id="sp-target">—</span></div>
+      <div class="line"><span class="k">COUNTRY</span><span class="v" id="sp-country">—</span></div>
+      <div class="line"><span class="k">BUG TYPE</span><span class="v warn" id="sp-type">—</span></div>
+      <div class="line"><span class="k">STATUS</span><span class="v err" id="sp-status">INIT</span></div>
+      <div class="line"><span class="k">SENT</span><span class="v" id="sp-sent">0</span></div>
+      <div class="line"><span class="k">ERRORS</span><span class="v warn" id="sp-err">0</span></div>
+      <div class="line"><span class="k">UPTIME</span><span class="v" id="sp-uptime">0.0s</span></div>
+    </div>
+    <div id="progress-wrap">
+      <div id="progress-title">Injecting Bug... 0%</div>
+      <div id="progress-bar"><div id="progress-fill"></div></div>
+      <div id="progress-pct">0%</div>
+    </div>
+    <div id="attack-terminal"></div>
+  </div>
+
+  <div id="sent-panel">
+    <div class="sent-card">
+      <div class="sent-icon">✓</div>
+      <div class="sent-title">Bug Has Been Sent</div>
+      <div class="sent-sub" id="sent-sub">target menerima bug</div>
+      <div class="sent-target" id="sent-target">—</div>
+      <div class="sent-meta">
+        <div><span class="mk">Bug</span><span class="mv" id="sent-bug">—</span></div>
+        <div><span class="mk">Count</span><span class="mv" id="sent-bugs">0</span></div>
+        <div><span class="mk">Errors</span><span class="mv" id="sent-errs">0</span></div>
+        <div><span class="mk">Time</span><span class="mv" id="sent-time">0.0s</span></div>
+      </div>
+      <button class="sent-btn" id="sent-close">Selesai</button>
+    </div>
+  </div>
+</div>
+
+<div id="jumpscare">
+  <div id="js-phase1"><img id="js-img1" alt="Jumpscare 1"></div>
+  <div id="js-phase2">
+    <img id="js-img2" alt="Jumpscare 2">
+    <button id="js-btn" type="button">prank other your friend 😁</button>
+  </div>
+</div>
+
+<button id="stop-btn" type="button">Stop</button>
+
+<script>
+(() => {
+  'use strict';
+
+  const RAW_BASE = 'https://raw.githubusercontent.com/ArzGantengszzz/senderbug.com/main';
+
+  // ===== LOGO: coba GitHub dulu, lalu lokal, lalu SVG fallback =====
+  const logoBox = document.getElementById('logo-box');
+  const logoImg = document.getElementById('logo-img');
+  const logoCandidates = [
+    `${RAW_BASE}/favicon.png`,
+    'favicon.png',
+    'favicon.ico'
+  ];
+  function loadLogo(idx) {
+    if (idx >= logoCandidates.length) {
+      logoBox.classList.add('failed');
+      return;
+    }
+    const test = new Image();
+    test.onload = () => { logoImg.src = logoCandidates[idx]; };
+    test.onerror = () => loadLogo(idx + 1);
+    test.src = logoCandidates[idx];
+  }
+  loadLogo(0);
+
+  // ===== JUMPSCARE IMAGES dari GitHub =====
+  const jsImg1 = document.getElementById('js-img1');
+  const jsImg2 = document.getElementById('js-img2');
+  const assetStatus = document.getElementById('asset-status');
+
+  function tryLoad(candidates, imgEl, onDone) {
+    let idx = 0;
+    function attempt() {
+      if (idx >= candidates.length) { onDone(false, ''); return; }
+      const src = candidates[idx++];
+      const test = new Image();
+      test.onload = () => { imgEl.src = src; onDone(true, src); };
+      test.onerror = attempt;
+      test.src = src;
+    }
+    attempt();
+  }
+
+  const CAND1 = [
+    `${RAW_BASE}/Jumpscare1.png`,
+    `${RAW_BASE}/master/Jumpscare1.png`,
+    'Jumpscare1.png'
+  ];
+  const CAND2 = [
+    `${RAW_BASE}/Jumpscare2.png`,
+    `${RAW_BASE}/master/Jumpscare2.png`,
+    'Jumpscare2.png'
+  ];
+
+  let ok1 = false, ok2 = false;
+  function updateStatus() {
+    if (ok1 && ok2) {
+      assetStatus.textContent = '✓ semua gambar siap (GitHub)';
+      assetStatus.style.color = '#10b981';
+    } else if (ok1 || ok2) {
+      assetStatus.textContent = 'sebagian gambar belum ketemu';
+      assetStatus.style.color = '#f59e0b';
+    } else {
+      assetStatus.textContent = 'gagal muat gambar dari GitHub';
+      assetStatus.style.color = '#ef4444';
+    }
+  }
+  tryLoad(CAND1, jsImg1, (ok) => { ok1 = ok; updateStatus(); });
+  tryLoad(CAND2, jsImg2, (ok) => { ok2 = ok; updateStatus(); });
+
+  // ===== ELEMEN =====
+  const formScreen   = document.getElementById('form-screen');
+  const attackScreen = document.getElementById('attack-screen');
+  const sentPanel    = document.getElementById('sent-panel');
+  const jumpscare    = document.getElementById('jumpscare');
+  const jsPhase1     = document.getElementById('js-phase1');
+  const jsPhase2     = document.getElementById('js-phase2');
+  const jsBtn        = document.getElementById('js-btn');
+
+  const ccSelect     = document.getElementById('cc');
+  const nomorInput   = document.getElementById('nomor');
+  const goBtn        = document.getElementById('go-btn');
+  const stopBtn      = document.getElementById('stop-btn');
+  const terminalEl   = document.getElementById('attack-terminal');
+  const rainEl       = document.getElementById('rain');
+  const popupsEl     = document.getElementById('popups');
+  const progressTitle = document.getElementById('progress-title');
+  const progressFill  = document.getElementById('progress-fill');
+  const progressPct   = document.getElementById('progress-pct');
+
+  const spTarget  = document.getElementById('sp-target');
+  const spCountry = document.getElementById('sp-country');
+  const spType    = document.getElementById('sp-type');
+  const spStatus  = document.getElementById('sp-status');
+  const spSent    = document.getElementById('sp-sent');
+  const spErr     = document.getElementById('sp-err');
+  const spUptime  = document.getElementById('sp-uptime');
+
+  const sentTarget = document.getElementById('sent-target');
+  const sentBug    = document.getElementById('sent-bug');
+  const sentBugs   = document.getElementById('sent-bugs');
+  const sentErrs   = document.getElementById('sent-errs');
+  const sentTime   = document.getElementById('sent-time');
+  const sentClose  = document.getElementById('sent-close');
+  const sentSub    = document.getElementById('sent-sub');
+
+  let running = false;
+  let bugsCount = 0;
+  let errCount = 0;
+  let startTime = 0;
+  let currentBugType = 'Spam OTP';
+  let currentBugCode = 'OTP';
+  let progress = 0;
+  const intervals = [];
+  function addInterval(id) { intervals.push(id); return id; }
+  function clearAllIntervals() { intervals.forEach(id => clearInterval(id)); intervals.length = 0; }
+
+  function appendLine(text, cls = '') {
+    const span = document.createElement('span');
+    if (cls) span.className = cls;
+    span.textContent = text + '\n';
+    terminalEl.appendChild(span);
+    terminalEl.scrollTop = terminalEl.scrollHeight;
+    while (terminalEl.childElementCount > 45) terminalEl.removeChild(terminalEl.firstChild);
+  }
+
+  const hexChars = "0123456789ABCDEF";
+  function randHex(len = 8) { let s = ""; for (let i = 0; i < len; i++) s += hexChars[(Math.random() * 16) | 0]; return s; }
+  function randN(max = 9999) { return ((Math.random() * max) | 0) + 1; }
+
+  const baseMessages = [
+    ["[ERR] buffer overflow at 0x%H%", "err"],
+    ["[ERR] stack corruption detected", "err"],
+    ["[ERR] segmentation fault", "err"],
+    ["[WARN] heap fragmentation 97%", "warn"],
+    ["[ERR] kernel panic: fatal exception", "err"],
+    ["[OK] packet injected", "ok"],
+    ["[ERR] memory leak at 0x%H%", "err"],
+    ["[ERR] thread pool exhausted", "err"],
+    ["[WARN] system resource exhaustion", "warn"],
+    ["[ERR] process terminated unexpectedly", "err"],
+    ["[OK] payload ack received", "ok"],
+    ["[ERR] overflow in ring buffer", "err"],
+    ["[ERR] watchdog timeout", "err"],
+    ["[WARN] heap corruption in zone %N%", "warn"],
+    ["[ERR] null pointer dereference", "err"],
+    ["[ERR] out of memory: killed", "err"],
+    ["[ERR] fatal signal SIGSEGV", "err"],
+    ["[ERR] abort trap at 0x%H%", "err"],
+    ["[ERR] illegal instruction at 0x%H%", "err"],
+    ["[ERR] division by zero at 0x%H%", "err"],
+    ["[ERR] socket closed by peer", "err"],
+    ["[WARN] thread starvation detected", "warn"],
+    ["[ERR] stack smash detected", "err"]
+  ];
+  const bugMessages = {
+    'Spam OTP': [["[OTP] sending code %N% to target", "ok"], ["[OTP] request #%N% dispatched", "ok"], ["[OTP] flood wave %N% active", "warn"], ["[ERR] OTP gateway overloaded", "err"]],
+    'Force Close': [["[FC] sending force-close signal", "err"], ["[FC] process terminate requested", "err"], ["[FC] app shutdown pulse #%N%", "warn"], ["[ERR] force close delivered", "err"]],
+    'Spam Call': [["[CALL] dialing target...", "ok"], ["[CALL] call #%N% connected", "ok"], ["[CALL] call flood wave %N%", "warn"], ["[ERR] call queue overflow", "err"]],
+    'Spam SMS': [["[SMS] sending message #%N%", "ok"], ["[SMS] batch #%N% dispatched", "ok"], ["[SMS] queue flooded", "warn"], ["[ERR] SMS gateway throttle", "err"]],
+    'Crash App': [["[CRASH] injecting crash payload", "err"], ["[CRASH] app fault triggered", "err"], ["[CRASH] stack unwind forced", "warn"], ["[ERR] crash dump generated", "err"]],
+    'Loop Reboot': [["[BOOT] reboot command queued", "err"], ["[BOOT] loop count %N%", "warn"], ["[BOOT] boot cycle injected", "err"], ["[ERR] reboot loop active", "err"]],
+    'Freeze System': [["[FREEZE] freezing process tree", "err"], ["[FREEZE] UI thread locked", "err"], ["[FREEZE] system hang injected", "warn"], ["[ERR] freeze frame #%N%", "err"]],
+    'Memory Leak': [["[LEAK] allocating %N%MB", "warn"], ["[LEAK] heap pressure rising", "warn"], ["[LEAK] leak loop active", "err"], ["[ERR] memory exhaustion", "err"]]
+  };
+  function makeMessage() {
+    const pool = (Math.random() < 0.6 && bugMessages[currentBugType]) ? bugMessages[currentBugType] : baseMessages;
+    const [tpl, cls] = pool[(Math.random() * pool.length) | 0];
+    return { text: tpl.replace(/%H%/g, randHex(8)).replace(/%N%/g, randN()), cls };
+  }
+
+  const rainTexts = ["SIGSEGV", "ABORT", "0xDEAD", "FATAL", "ERROR", "CRASH", "KERNEL PANIC", "STACK SMASH", "OVERFLOW", "0xC0000005", "BUG", "FORCE CLOSE", "HEAP CORRUPT", "NULL PTR"];
+  function spawnDrop() {
+    const el = document.createElement('div');
+    el.className = 'drop';
+    el.textContent = rainTexts[(Math.random() * rainTexts.length) | 0];
+    el.style.left = (Math.random() * 100) + 'vw';
+    el.style.animationDuration = (2.6 + Math.random() * 2.5) + 's';
+    const r = Math.random();
+    el.style.color = r < 0.6 ? '#ef4444' : (r < 0.85 ? '#f59e0b' : '#22d3ee');
+    rainEl.appendChild(el);
+    setTimeout(() => el.remove(), 5400);
+  }
+
+  const popupTexts = ["⚠ Force Close", "✕ App Not Responding", "⚠ System Crash", "✕ Bug Found", "⚠ Memory Corruption", "✕ Kernel Panic", "⚠ Process Killed", "✕ Segfault", "⚠ Error 0xC0000005", "✕ Fatal Exception", "⚠ Heap Overflow", "✕ Stack Smash"];
+  function spawnPopup() {
+    const el = document.createElement('div');
+    el.className = 'popup';
+    el.textContent = popupTexts[(Math.random() * popupTexts.length) | 0];
+    el.style.left = (Math.random() * 78 + 6) + 'vw';
+    el.style.top  = (Math.random() * 78 + 6) + 'vh';
+    popupsEl.appendChild(el);
+    setTimeout(() => el.remove(), 1800);
+  }
+
+  const glitchColors = ['#ef4444', '#22d3ee', '#f59e0b', '#10b981'];
+  function spawnGlitchSlice() {
+    const el = document.createElement('div');
+    el.style.cssText = `position:absolute;left:0;width:100%;top:${Math.random()*100}%;height:${2+Math.random()*6}px;background:${glitchColors[(Math.random()*glitchColors.length)|0]};opacity:${0.35+Math.random()*0.45};transform:translateX(${(Math.random()-0.5)*50}px);pointer-events:none;`;
+    document.getElementById('glitch-overlay').appendChild(el);
+    setTimeout(() => el.remove(), 130);
+  }
+
+  function tickProgress() {
+    progress = Math.min(100, progress + Math.random() * 4.5 + 1);
+    const pct = progress | 0;
+    progressFill.style.width = pct + '%';
+    progressPct.textContent = pct + '%';
+    progressTitle.textContent = `Injecting Bug... ${pct}%`;
+    if (pct >= 100 && running) { progressTitle.textContent = 'BUG DELIVERED'; finishAttack(); }
+  }
+
+  function showJumpscare() {
+    jumpscare.classList.add('active');
+    jsPhase1.classList.add('active');
+    jsPhase2.classList.remove('active');
+    playScreech();
+    setTimeout(() => { jsPhase1.classList.remove('active'); jsPhase2.classList.add('active'); }, 2000);
+  }
+
+  let audioCtxRef = null;
+  function playScreech() {
+    try {
+      if (!audioCtxRef) audioCtxRef = new (window.AudioContext || window.webkitAudioContext)();
+      const audioCtx = audioCtxRef;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const dur = 1.4;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+      osc.frequency.exponentialRampToValueAtTime(160, audioCtx.currentTime + dur);
+      gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  function finishAttack() {
+    if (!running) return;
+    running = false;
+    clearAllIntervals();
+    attackScreen.classList.remove('shake', 'flash');
+    stopBtn.style.display = 'none';
+    spStatus.textContent = 'DONE';
+    spStatus.className = 'v ok';
+    const fullNumber = spTarget.textContent;
+    const ccPart = ccSelect.value;
+    const numberPart = fullNumber.replace(ccPart, '').replace(/[\s-]/g, '');
+    sentTarget.innerHTML = `<span class="cc">${ccPart}</span> ${numberPart}`;
+    sentBug.textContent = currentBugType;
+    sentBugs.textContent = bugsCount;
+    sentErrs.textContent = errCount;
+    sentTime.textContent = ((Date.now() - startTime) / 1000).toFixed(1) + 's';
+    sentSub.textContent = `${currentBugType} terkirim ke target`;
+    sentPanel.classList.add('active');
+    setTimeout(showJumpscare, 1200);
+  }
+
+  function startAttack() {
+    if (running) return;
+    const raw = (nomorInput.value || '').replace(/\D/g, '');
+    if (raw.length < 4) {
+      nomorInput.style.borderColor = '#ef4444';
+      nomorInput.placeholder = 'masukin nomor dulu...';
+      setTimeout(() => { nomorInput.style.borderColor = ''; nomorInput.placeholder = '812 3456 7890'; }, 1500);
+      return;
+    }
+    const selected = document.querySelector('input[name="bugtype"]:checked');
+    currentBugType = selected.value;
+    currentBugCode = selected.dataset.code;
+    const cc = ccSelect.value;
+    const ccName = ccSelect.options[ccSelect.selectedIndex].dataset.name;
+    const fullNumber = `${cc} ${raw}`;
+    running = true; bugsCount = 0; errCount = 0; startTime = Date.now(); progress = 0;
+    terminalEl.innerHTML = ''; rainEl.innerHTML = ''; popupsEl.innerHTML = '';
+    progressFill.style.width = '0%'; progressPct.textContent = '0%';
+    progressTitle.textContent = 'Injecting Bug... 0%';
+    sentPanel.classList.remove('active');
+    spTarget.textContent = fullNumber;
+    spCountry.textContent = ccName;
+    spType.textContent = currentBugType;
+    spStatus.textContent = 'RUNNING';
+    spStatus.className = 'v err';
+    spSent.textContent = '0'; spErr.textContent = '0'; spUptime.textContent = '0.0s';
+    formScreen.style.display = 'none';
+    attackScreen.classList.add('active');
+    stopBtn.style.display = 'block';
+    appendLine(`> target : ${fullNumber}`, 'ok');
+    appendLine(`> country: ${ccName} (${cc})`, 'ok');
+    appendLine(`> bug    : ${currentBugType} [${currentBugCode}]`, 'warn');
+    appendLine(`> injecting...`, 'warn');
+    appendLine("");
+    addInterval(setInterval(() => {
+      const m = makeMessage();
+      appendLine(m.text, m.cls);
+      if (m.cls === 'err') { errCount++; spErr.textContent = String(errCount); }
+      else if ((m.cls === 'ok' || m.cls === 'warn') && Math.random() < 0.35) { bugsCount++; spSent.textContent = String(bugsCount); }
+    }, 140));
+    addInterval(setInterval(tickProgress, 320));
+    addInterval(setInterval(() => { spUptime.textContent = ((Date.now() - startTime) / 1000).toFixed(1) + 's'; }, 200));
+    addInterval(setInterval(spawnDrop, 260));
+    addInterval(setInterval(spawnPopup, 650));
+    addInterval(setInterval(spawnGlitchSlice, 280));
+    attackScreen.classList.add('shake');
+    addInterval(setInterval(() => {
+      attackScreen.classList.add('flash');
+      setTimeout(() => attackScreen.classList.remove('flash'), 600);
+    }, 4200));
+    try {
+      if (!audioCtxRef) audioCtxRef = new (window.AudioContext || window.webkitAudioContext)();
+      const audioCtx = audioCtxRef;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      addInterval(setInterval(() => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.value = 120 + Math.random() * 120;
+        gain.gain.value = 0.022;
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(); osc.stop(audioCtx.currentTime + 0.05);
+      }, 400));
+    } catch (e) {}
+  }
+
+  function stopAttack() {
+    running = false;
+    clearAllIntervals();
+    attackScreen.classList.remove('active', 'shake', 'flash');
+    sentPanel.classList.remove('active');
+    jumpscare.classList.remove('active');
+    jsPhase1.classList.remove('active');
+    jsPhase2.classList.remove('active');
+    stopBtn.style.display = 'none';
+    formScreen.style.display = 'flex';
+    terminalEl.innerHTML = ''; rainEl.innerHTML = ''; popupsEl.innerHTML = '';
+    progressFill.style.width = '0%'; progressPct.textContent = '0%';
+    progressTitle.textContent = 'Injecting Bug... 0%';
+  }
+
+  goBtn.addEventListener('click', startAttack);
+  nomorInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') startAttack(); });
+  nomorInput.addEventListener('input', () => { nomorInput.value = nomorInput.value.replace(/[^\d\s-]/g, ''); });
+  stopBtn.addEventListener('click', stopAttack);
+  sentClose.addEventListener('click', () => {
+    sentPanel.classList.remove('active');
+    formScreen.style.display = 'flex';
+    attackScreen.classList.remove('active');
+  });
+  jsBtn.addEventListener('click', () => {
+    jumpscare.classList.remove('active');
+    jsPhase1.classList.remove('active');
+    jsPhase2.classList.remove('active');
+    sentPanel.classList.remove('active');
+    attackScreen.classList.remove('active');
+    formScreen.style.display = 'flex';
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (jumpscare.classList.contains('active')) {
+        jumpscare.classList.remove('active');
+        jsPhase1.classList.remove('active');
+        jsPhase2.classList.remove('active');
+      } else if (sentPanel.classList.contains('active')) {
+        sentPanel.classList.remove('active');
+        formScreen.style.display = 'flex';
+        attackScreen.classList.remove('active');
+      } else if (running) {
+        stopAttack();
+      }
+    }
+  });
+})();
+</script>
+</body>
+</html>
